@@ -37,6 +37,11 @@ public class MainMenuManager : MonoBehaviour
     public Slider difficultySlider;
     public TextMeshProUGUI difficultyLabelText;
 
+    [Header("Mode Online & Lokal")]
+    public Image multiplayerPanelImage;
+    public Sprite onlineModeSprite;
+    public Sprite localModeSprite;
+
     // Ini kode buat nyambungin tombol ganti mode, kolom input, dan tombol buat/gabung room
     [Header("Input & Tombol Jaringan")]
     public Button modeSwitchButton;
@@ -168,27 +173,27 @@ public class MainMenuManager : MonoBehaviour
 
         if (level <= 4)
         {
-            difficultyLabelText.text = $"Level {level} : Easy (~1350 ELO)";
+            difficultyLabelText.text = $"Level {level} : ANAK ANAK";
             difficultyLabelText.color = Color.green;
         }
         else if (level <= 10)
         {
-            difficultyLabelText.text = $"Level {level} : Medium (~1750 ELO)";
+            difficultyLabelText.text = $"Level {level} : REMAJA";
             difficultyLabelText.color = Color.yellow;
         }
         else if (level <= 16)
         {
-            difficultyLabelText.text = $"Level {level} : Hard (~2300 ELO)";
+            difficultyLabelText.text = $"Level {level} : BAPACK TONGRONGAN JIR";
             difficultyLabelText.color = new Color(1f, 0.5f, 0f);
         }
         else if (level <= 19)
         {
-            difficultyLabelText.text = $"Level {level} : Master (~2750 ELO)";
+            difficultyLabelText.text = $"Level {level} : LAU DEWA KIPAS MPRUY";
             difficultyLabelText.color = Color.red;
         }
         else
         {
-            difficultyLabelText.text = "Level 20 : GRANDMASTER / GM (~3190 ELO)";
+            difficultyLabelText.text = "Level 20 : LAWAN ANIES GAMBIT";
             difficultyLabelText.color = new Color(0.85f, 0.4f, 1f);
         }
     }
@@ -256,12 +261,14 @@ public class MainMenuManager : MonoBehaviour
     {
         if (isOnlineMode)
         {
+            if (multiplayerPanelImage != null) multiplayerPanelImage.sprite = onlineModeSprite;
             if (modeSwitchText != null) modeSwitchText.text = "Mode: Online";
             SetInputPlaceholder("Masukkan Kode Room...");
             UpdateStatus("Mode Online aktif (Pakai kuota / Wi-Fi)");
         }
         else
         {
+            if (multiplayerPanelImage != null) multiplayerPanelImage.sprite = localModeSprite;
             if (modeSwitchText != null) modeSwitchText.text = "Mode: Lokal";
             SetInputPlaceholder("IP Host (Kosong = Otomatis)");
             UpdateStatus("Mode Lokal aktif (Satu Wi-Fi / Hotspot)");

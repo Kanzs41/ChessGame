@@ -609,6 +609,8 @@ MonoBehaviour:
   currentTurn: 0
   currentState: 0
   isPromoting: 0
+  inputLocked: 0
+  fiftyMoveCounter: 0
   whiteQueenPrefab: {fileID: 5081962100796275703, guid: 971c93ce6a153c947b4d2e39a4edc04a, type: 3}
   whiteRookPrefab: {fileID: 5081962100796275703, guid: dad033f6d921ad4498c61487a9ffc4ac, type: 3}
   whiteBishopPrefab: {fileID: 5081962100796275703, guid: feabd8032233fa04c92d40cf3a473895, type: 3}
@@ -805,6 +807,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BoardManager
   lightTilePrefab: {fileID: 4826795830722407786, guid: b78e01f47cc6c3244af6a3289fe79276, type: 3}
   darkTilePrefab: {fileID: 4704793013370311011, guid: b86a7468f6673d2438c4d008225b6c95, type: 3}
+  lightTileColor: {r: 0.9, g: 0.9, b: 0.9, a: 1}
+  darkTileColor: {r: 0.735849, g: 0.4843101, b: 0.15619439, a: 1}
+  boardSize: 8
 --- !u!4 &245160330
 Transform:
   m_ObjectHideFlags: 0

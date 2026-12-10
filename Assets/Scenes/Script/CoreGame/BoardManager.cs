@@ -9,7 +9,13 @@ public class BoardManager : MonoBehaviour
     [SerializeField] private GameObject lightTilePrefab; // Prefab petak terang
     [SerializeField] private GameObject darkTilePrefab;  // Prefab petak gelap
 
-    private int boardSize = 8; // Lebar & tinggi papan catur selalu 8x8
+    [Header("Warna Papan (atur di Inspector)")]
+    public Color lightTileColor = new Color(0.9f, 0.9f, 0.9f); // warna petak terang
+    public Color darkTileColor = new Color(0.2f, 0.2f, 0.2f);   // warna petak gelap
+
+    [Header("Ukuran Papan (atur di Inspector)")]
+    public int boardSize = 8; // Lebar & tinggi papan catur selalu 8x8
+    private SpriteRenderer[,] tileRenderers; // Array 2D untuk menyimpan referensi SpriteRenderer tiap petak (dipakai untuk ganti warna)
 
     // Papan data 8x8: setiap sel menampung objek bidak di petak itu (null jika kosong).
     // Penanda [System.NonSerialized] agar array tidak ikut tersimpan oleh sistem serialisasi Unity.
@@ -42,6 +48,12 @@ public class BoardManager : MonoBehaviour
                 Vector3 position = GridToWorld(x, y); // ubah koordinat grid jadi posisi dunia
                 GameObject tile = Instantiate(selectedPrefab, position, Quaternion.identity, transform); // buat objek petak
                 tile.name = $"Tile_{x}_{y}"; // beri nama unik petak untuk memudahkan inspeksi di Scene View
+
+                SpriteRenderer sr = tile.GetComponent<SpriteRenderer>();
+                if (sr != null)
+                {
+                    sr.color = isLightTile ? lightTileColor : darkTileColor; // atur warna petak sesuai pengaturan Inspector
+                }
             }
         }
     }

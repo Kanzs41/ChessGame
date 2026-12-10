@@ -34,7 +34,7 @@ public class StockfishManager : MonoBehaviour
         }
 
         skillLevel = MainMenuManager.SelectedBotSkillLevel;
-        thinkTimeMs = (skillLevel >= 20) ? 1000 : Mathf.Clamp(200 + (skillLevel * 40), 200, 900);
+        thinkTimeMs = (skillLevel >= 20) ? 3000 : Mathf.Clamp(200 + (skillLevel * 40), 200, 900);
 
         StartStockfishEngine();
     }
@@ -95,6 +95,18 @@ public class StockfishManager : MonoBehaviour
             // Inisialisasi protokol UCI & tingkat kesulitan
             SendCommand("uci");
             SendCommand($"setoption name Skill Level value {skillLevel}");
+
+            if (skillLevel >= 20)
+            {
+            #if UNITY_ANDROID && !UNITY_EDITOR
+                SendCommand("setoption name Threads value 2");
+                SendCommand("setoption name Hash value 64");
+            #else
+                SendCommand("setoption name Threads value 4");
+                SendCommand("setoption name Hash value 128");
+            #endif
+            }
+
             SendCommand("ucinewgame");
             SendCommand("isready");
 
