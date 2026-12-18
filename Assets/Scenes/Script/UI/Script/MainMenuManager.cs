@@ -25,34 +25,59 @@ public class MainMenuManager : MonoBehaviour
 
     // Ini kode buat nyambungin panel menu utama, panel multiplayer, dan panel offline
     // Ini kode buat nyambungin panel menu utama, pilihan multiplayer, ruang tunggu, dan offline
-    [Header("Panel UI")]
+    [Header("Panel UI (Landscape & Portrait)")]
     public GameObject mainPanel;
     public GameObject mainPanelPortrait;
     public GameObject multiplayerChoicePanel;
+    public GameObject multiplayerChoicePanelPortrait;
     public GameObject multiplayerPanel;
+    public GameObject multiplayerPanelPortrait;
     public GameObject offlinePanel;
+    public GameObject offlinePanelPortrait;
     
     // Ini kode buat ngatur slider dan teks level kesulitan bot Stockfish
-    [Header("Mode Offline & Bot Stockfish")]
+    [Header("Mode Offline & Bot Stockfish (Landscape)")]
     public Slider difficultySlider;
     public TextMeshProUGUI difficultyLabelText;
 
-    [Header("Mode Online & Lokal")]
+    [Header("Mode Offline & Bot Stockfish (Portrait)")]
+    public Slider difficultySliderPortrait;
+    public TextMeshProUGUI difficultyLabelTextPortrait;
+
+    [Header("Mode Online & Lokal (Landscape)")]
     public Image multiplayerPanelImage;
     public Sprite onlineModeSprite;
     public Sprite localModeSprite;
 
+    [Header("Mode Online & Lokal (Portrait)")]
+    public Image multiplayerPanelImagePortrait;
+    public Sprite onlineModeSpritePortrait;
+    public Sprite localModeSpritePortrait;
+
     // Ini kode buat nyambungin tombol ganti mode, kolom input, dan tombol buat/gabung room
-    [Header("Input & Tombol Jaringan")]
+    [Header("Input & Tombol Jaringan (Landscape)")]
     public Button modeSwitchButton;
     public TextMeshProUGUI modeSwitchText;
     public TMP_InputField ipInputField;
     public Button hostButton;
     public Button joinButton;
 
+    [Header("Input & Tombol Jaringan (Portrait)")]
+    public Button modeSwitchButtonPortrait;
+    public TextMeshProUGUI modeSwitchTextPortrait;
+    public TMP_InputField ipInputFieldPortrait;
+    public Button hostButtonPortrait;
+    public Button joinButtonPortrait;
+
     // Ini kode buat nampilin teks informasi status di ruang tunggu
     [Header("Teks Status Multiplayer")]
     public TextMeshProUGUI statusText;
+    public TextMeshProUGUI statusTextPortrait;
+
+    [Header("Switch Mode Multiplayer")]
+    public Image gambarTombolMode;
+    public Sprite spriteModeOnline;
+    public Sprite spriteLocalMode;
 
     // Ini kode pengaturan sinyal pencarian otomatis khusus mode Lokal Wi-Fi/Hotspot
     private const int DiscoveryPort = 47777;
@@ -63,10 +88,35 @@ public class MainMenuManager : MonoBehaviour
     private Coroutine broadcastCoroutine;
     private Coroutine listenTimeoutCoroutine;
 
+    private enum MenuScreen { Main, Offline, MultiplayerChoice, Multiplayer }
+
     private volatile string discoveredHostIp = null;
     private bool isOnlineMode = true;
     private bool isStartingMatch = false;
     private int networkRequestVersion = 0;
+    private bool isPortraitLayout = false;
+    private MenuScreen currentScreen = MenuScreen.Main;
+    private string lastStatusMessage = "";
+    private bool networkButtonsInteractable = true;
+
+    private GameObject ActiveMainPanel => (isPortraitLayout && mainPanelPortrait != null) ? mainPanelPortrait : mainPanel;
+    private GameObject ActiveMultiplayerChoicePanel => (isPortraitLayout && multiplayerChoicePanelPortrait != null) ? multiplayerChoicePanelPortrait : multiplayerChoicePanel;
+    private GameObject ActiveMultiplayerPanel => (isPortraitLayout && multiplayerPanelPortrait != null) ? multiplayerPanelPortrait : multiplayerPanel;
+    private GameObject ActiveOfflinePanel => (isPortraitLayout && offlinePanelPortrait != null) ? offlinePanelPortrait : offlinePanel;
+
+    private Slider ActiveDifficultySlider => (isPortraitLayout && difficultySliderPortrait != null) ? difficultySliderPortrait : difficultySlider;
+    private TextMeshProUGUI ActiveDifficultyLabelText => (isPortraitLayout && difficultyLabelTextPortrait != null) ? difficultyLabelTextPortrait : difficultyLabelText;
+
+    private Image ActiveMultiplayerPanelImage => (isPortraitLayout && multiplayerPanelImagePortrait != null) ? multiplayerPanelImagePortrait : multiplayerPanelImage;
+    private Sprite ActiveOnlineModeSprite => isPortraitLayout ? onlineModeSpritePortrait : onlineModeSprite; 
+    private Sprite ActiveLocalModeSprite  => isPortraitLayout ? localModeSpritePortrait  : localModeSprite;
+
+    private Button ActiveModeSwitchButton => (isPortraitLayout && modeSwitchButtonPortrait != null) ? modeSwitchButtonPortrait : modeSwitchButton;
+    private TextMeshProUGUI ActiveModeSwitchText => (isPortraitLayout && modeSwitchTextPortrait != null) ? modeSwitchTextPortrait : modeSwitchText;
+    private TMP_InputField ActiveIpInputField => (isPortraitLayout && ipInputFieldPortrait != null) ? ipInputFieldPortrait : ipInputField;
+    private Button ActiveHostButton => (isPortraitLayout && hostButtonPortrait != null) ? hostButtonPortrait : hostButton;
+    private Button ActiveJoinButton => (isPortraitLayout && joinButtonPortrait != null) ? joinButtonPortrait : joinButton;
+    private TextMeshProUGUI ActiveStatusText => (isPortraitLayout && statusTextPortrait != null) ? statusTextPortrait : statusText;
 
     // Ini kode buat nyiapin status awal dan nyambungin pemantau pemain masuk/keluar
     void Start()
@@ -83,6 +133,15 @@ public class MainMenuManager : MonoBehaviour
     // Ini kode buat otomatis nyambungin Client begitu IP Host ketangkep di mode Lokal
     void Update()
     {
+        if (!Application.isMobilePlatform)
+        {
+            bool portraitNow = Screen.height > Screen.width;
+            if (portraitNow != isPortraitLayout)
+            {
+                ApplyLayoutOrientation(portraitNow);
+            }
+        }
+
         if (!string.IsNullOrEmpty(discoveredHostIp))
         {
             string targetIp = discoveredHostIp;
@@ -90,9 +149,10 @@ public class MainMenuManager : MonoBehaviour
 
             StopDiscovery();
 
-            if (ipInputField != null)
+            TMP_InputField activeInput = ActiveIpInputField;
+            if (activeInput != null)
             {
-                ipInputField.text = targetIp;
+                activeInput.text = targetIp;
             }
 
             ConnectLocalClientToIp(targetIp);
@@ -112,27 +172,106 @@ public class MainMenuManager : MonoBehaviour
         }
     }
     
-        void Awake()
+    void Awake()
     {
         // Ngecek apakah dibuka di HP atau layar lagi posisi berdiri di Editor
         bool modePortrait = Application.isMobilePlatform || Screen.height > Screen.width;
-        UnityEngine.UI.CanvasScaler scaler = GetComponentInParent<Canvas>()?.GetComponent<UnityEngine.UI.CanvasScaler>();
-
-        if (modePortrait && mainPanelPortrait != null)
+        if (Application.isMobilePlatform)
         {
-            if (mainPanel != null) mainPanel.SetActive(false);
-            mainPanel = mainPanelPortrait;
-            mainPanel.SetActive(true);
-
             Screen.orientation = ScreenOrientation.Portrait;
-            if (scaler != null) scaler.referenceResolution = new Vector2(1080f, 1920f);
+        }
+
+        ApplyLayoutOrientation(modePortrait, force: true);
+    }
+
+    private void ApplyLayoutOrientation(bool portrait, bool force = false)
+    {
+        if (!force && isPortraitLayout == portrait) return;
+
+        string currentIpText = (!force && ActiveIpInputField != null) ? ActiveIpInputField.text : "";
+
+        isPortraitLayout = portrait;
+
+        CanvasScaler scaler = GetComponentInParent<CanvasScaler>();
+        if (scaler != null)
+        {
+            scaler.referenceResolution = isPortraitLayout ? new Vector2(1080f, 1920f) : new Vector2(1920f, 1080f);
+        }
+
+        ShowOnlyScreen(currentScreen);
+
+        if (currentScreen == MenuScreen.Offline)
+        {
+            SyncDifficultySliderUI();
+        }
+        else if (currentScreen == MenuScreen.Multiplayer)
+        {
+            if (ActiveIpInputField != null)
+            {
+                ActiveIpInputField.text = currentIpText;
+            }
+            string preservedStatus = lastStatusMessage;
+            RefreshModeUI();
+            if (!force && !string.IsNullOrEmpty(preservedStatus))
+            {
+                UpdateStatus(preservedStatus);
+            }
+            SetNetworkButtonsInteractable(networkButtonsInteractable);
+        }
+    }
+
+    private void ShowOnlyScreen(MenuScreen screen)
+    {
+        currentScreen = screen;
+
+        SetPanelActive(mainPanel, false);
+        SetPanelActive(mainPanelPortrait, false);
+        SetPanelActive(multiplayerChoicePanel, false);
+        SetPanelActive(multiplayerChoicePanelPortrait, false);
+        SetPanelActive(multiplayerPanel, false);
+        SetPanelActive(multiplayerPanelPortrait, false);
+        SetPanelActive(offlinePanel, false);
+        SetPanelActive(offlinePanelPortrait, false);
+
+        switch (screen)
+        {
+            case MenuScreen.Main:
+                SetPanelActive(ActiveMainPanel, true);
+                break;
+            case MenuScreen.Offline:
+                SetPanelActive(ActiveOfflinePanel, true);
+                break;
+            case MenuScreen.MultiplayerChoice:
+                SetPanelActive(ActiveMultiplayerChoicePanel, true);
+                break;
+            case MenuScreen.Multiplayer:
+                SetPanelActive(ActiveMultiplayerPanel, true);
+                break;
+        }
+    }
+
+    private static void SetPanelActive(GameObject panel, bool active)
+    {
+        if (panel != null && panel.activeSelf != active)
+        {
+            panel.SetActive(active);
+        }
+    }
+
+    private void SyncDifficultySliderUI()
+    {
+        Slider slider = ActiveDifficultySlider;
+        if (slider != null)
+        {
+            slider.wholeNumbers = true;
+            slider.minValue = 0;
+            slider.maxValue = 20;
+            slider.SetValueWithoutNotify(SelectedBotSkillLevel);
+            OnDifficultySliderChanged(slider.value);
         }
         else
         {
-            if (mainPanelPortrait != null) mainPanelPortrait.SetActive(false);
-            if (mainPanel != null) mainPanel.SetActive(true);
-
-            if (scaler != null) scaler.referenceResolution = new Vector2(1920f, 1080f);
+            OnDifficultySliderChanged(SelectedBotSkillLevel);
         }
     }
 
@@ -145,22 +284,18 @@ public class MainMenuManager : MonoBehaviour
 
     public void OpenOfflinePanel()
     {
-        mainPanel.SetActive(false);
-        if (offlinePanel != null) offlinePanel.SetActive(true);
+        ShowOnlyScreen(MenuScreen.Offline);
+        SyncDifficultySliderUI();
+    }
 
-        if (difficultySlider != null)
-        {
-            difficultySlider.wholeNumbers = true;
-            difficultySlider.minValue = 0;
-            difficultySlider.maxValue = 20;
-            OnDifficultySliderChanged(difficultySlider.value);
-        }
+    public void GantiModeMultiplayer()
+    {
+        ToggleMultiplayerMode();
     }
 
     public void BackFromOfflinePanel()
     {
-        if (offlinePanel != null) offlinePanel.SetActive(false);
-        mainPanel.SetActive(true);
+        ShowOnlyScreen(MenuScreen.Main);
     }
 
     // Ini kode buat ngubah teks dan warna tingkat kesulitan bot pas slider digeser
@@ -169,32 +304,33 @@ public class MainMenuManager : MonoBehaviour
         int level = Mathf.RoundToInt(value);
         SelectedBotSkillLevel = level;
 
-        if (difficultyLabelText == null) return;
+        TextMeshProUGUI label = ActiveDifficultyLabelText;
+        if (label == null) return;
 
         if (level <= 4)
         {
-            difficultyLabelText.text = $"Level {level} : ANAK ANAK";
-            difficultyLabelText.color = Color.green;
+            label.text = $"Level {level} : ANAK ANAK";
+            label.color = Color.green;
         }
         else if (level <= 10)
         {
-            difficultyLabelText.text = $"Level {level} : REMAJA";
-            difficultyLabelText.color = Color.yellow;
+            label.text = $"Level {level} : REMAJA";
+            label.color = Color.yellow;
         }
         else if (level <= 16)
         {
-            difficultyLabelText.text = $"Level {level} : BAPACK TONGRONGAN JIR";
-            difficultyLabelText.color = new Color(1f, 0.5f, 0f);
+            label.text = $"Level {level} : BAPACK TONGRONGAN JIR";
+            label.color = new Color(1f, 0.5f, 0f);
         }
         else if (level <= 19)
         {
-            difficultyLabelText.text = $"Level {level} : LAU DEWA KIPAS MPRUY";
-            difficultyLabelText.color = Color.red;
+            label.text = $"Level {level} : LAU DEWA KIPAS MPRUY";
+            label.color = Color.red;
         }
         else
         {
-            difficultyLabelText.text = "Level 20 : LAWAN ANIES GAMBIT";
-            difficultyLabelText.color = new Color(0.85f, 0.4f, 1f);
+            label.text = "Level 20 : LAWAN ANIES GAMBIT";
+            label.color = new Color(0.85f, 0.4f, 1f);
         }
     }
 
@@ -219,19 +355,19 @@ public class MainMenuManager : MonoBehaviour
 
         SetNetworkButtonsInteractable(true);
         UpdateStatus("");
-        if (multiplayerPanel != null) multiplayerPanel.SetActive(false);
 
-        if (multiplayerChoicePanel != null) multiplayerChoicePanel.SetActive(true);
-        else if (mainPanel != null) mainPanel.SetActive(true);
+        if (ActiveMultiplayerChoicePanel != null) ShowOnlyScreen(MenuScreen.MultiplayerChoice);
+        else ShowOnlyScreen(MenuScreen.Main);
     }
 
     // Ini kode buat masuk ke papan catur mode Lawan Bot Stockfish tanpa butuh kuota
     public void StartVsBotGame()
     {
         SelectedMatchMode = MatchMode.VsBot;
-        if (difficultySlider != null)
+        Slider slider = ActiveDifficultySlider;
+        if (slider != null)
         {
-            SelectedBotSkillLevel = Mathf.RoundToInt(difficultySlider.value);
+            SelectedBotSkillLevel = Mathf.RoundToInt(slider.value);
         }
         SceneManager.LoadScene("SampleScene");
     }
@@ -241,8 +377,7 @@ public class MainMenuManager : MonoBehaviour
     // Ini kode buat buka panel Multiplayer dan langsung nyetel tampilan mode aktif
     public void OpenMultiplayerPanel()
     {
-        mainPanel.SetActive(false);
-        multiplayerPanel.SetActive(true);
+        ShowOnlyScreen(MenuScreen.Multiplayer);
         RefreshModeUI();
     }
 
@@ -253,23 +388,29 @@ public class MainMenuManager : MonoBehaviour
 
         isOnlineMode = !isOnlineMode;
         if (ipInputField != null) ipInputField.text = "";
+        if (ipInputFieldPortrait != null) ipInputFieldPortrait.text = "";
         RefreshModeUI();
     }
 
     // Ini kode buat ngubah tulisan tombol dan petunjuk kolom input sesuai jalur yang dipilih
     private void RefreshModeUI()
     {
+        Image panelImg = ActiveMultiplayerPanelImage;
+        TextMeshProUGUI switchTxt = ActiveModeSwitchText;
+
         if (isOnlineMode)
         {
-            if (multiplayerPanelImage != null) multiplayerPanelImage.sprite = onlineModeSprite;
-            if (modeSwitchText != null) modeSwitchText.text = "Mode: Online";
+            if (panelImg != null && ActiveOnlineModeSprite != null) panelImg.sprite = ActiveOnlineModeSprite;
+            if (gambarTombolMode != null && spriteModeOnline != null) gambarTombolMode.sprite = spriteModeOnline;
+            if (switchTxt != null) switchTxt.text = "Mode: Online";
             SetInputPlaceholder("Masukkan Kode Room...");
             UpdateStatus("Mode Online aktif (Pakai kuota / Wi-Fi)");
         }
         else
         {
-            if (multiplayerPanelImage != null) multiplayerPanelImage.sprite = localModeSprite;
-            if (modeSwitchText != null) modeSwitchText.text = "Mode: Lokal";
+            if (panelImg != null && ActiveLocalModeSprite != null) panelImg.sprite = ActiveLocalModeSprite;
+            if (gambarTombolMode != null && spriteLocalMode != null) gambarTombolMode.sprite = spriteLocalMode;
+            if (switchTxt != null) switchTxt.text = "Mode: Lokal";
             SetInputPlaceholder("IP Host (Kosong = Otomatis)");
             UpdateStatus("Mode Lokal aktif (Satu Wi-Fi / Hotspot)");
         }
@@ -432,7 +573,8 @@ public class MainMenuManager : MonoBehaviour
     // Ini kode buat Client masuk ke ruang tunggu online pakai Kode Room 6 digit dari Host
     private async System.Threading.Tasks.Task StartOnlineRelayClient(int requestVersion)
     {
-        string joinCode = (ipInputField != null) ? ipInputField.text.Trim().ToUpper() : "";
+        TMP_InputField activeInput = ActiveIpInputField;
+        string joinCode = (activeInput != null) ? activeInput.text.Trim().ToUpper() : "";
         if (string.IsNullOrEmpty(joinCode))
         {
             UpdateStatus("Ketik Kode Room dari Host terlebih dahulu.");
@@ -512,7 +654,8 @@ public class MainMenuManager : MonoBehaviour
     // Ini kode buat Client gabung ke room lokal pakai IP manual atau scan otomatis
     private void StartLocalHotspotClient()
     {
-        string manualIp = (ipInputField != null) ? ipInputField.text.Trim() : "";
+        TMP_InputField activeInput = ActiveIpInputField;
+        string manualIp = (activeInput != null) ? activeInput.text.Trim() : "";
 
         if (!string.IsNullOrEmpty(manualIp))
         {
@@ -658,9 +801,13 @@ public class MainMenuManager : MonoBehaviour
     // Ini kode pembantu buat ngatur tombol, placeholder teks input, status, dan keluar game
     private void SetNetworkButtonsInteractable(bool state)
     {
+        networkButtonsInteractable = state;
         if (hostButton != null) hostButton.interactable = state;
         if (joinButton != null) joinButton.interactable = state;
         if (modeSwitchButton != null) modeSwitchButton.interactable = state;
+        if (hostButtonPortrait != null) hostButtonPortrait.interactable = state;
+        if (joinButtonPortrait != null) joinButtonPortrait.interactable = state;
+        if (modeSwitchButtonPortrait != null) modeSwitchButtonPortrait.interactable = state;
     }
 
     private void SetInputPlaceholder(string text)
@@ -669,11 +816,17 @@ public class MainMenuManager : MonoBehaviour
         {
             placeholderTmp.text = text;
         }
+        if (ipInputFieldPortrait != null && ipInputFieldPortrait.placeholder is TextMeshProUGUI placeholderPortraitTmp)
+        {
+            placeholderPortraitTmp.text = text;
+        }
     }
 
     private void UpdateStatus(string msg)
     {
+        lastStatusMessage = msg;
         if (statusText != null) statusText.text = msg;
+        if (statusTextPortrait != null) statusTextPortrait.text = msg;
     }
 
     public void QuitGame()
@@ -684,15 +837,13 @@ public class MainMenuManager : MonoBehaviour
     // Ini kode buat buka panel pilihan antara Online Mode atau Local Mode
     public void OpenMultiplayerChoicePanel()
     {
-        mainPanel.SetActive(false);
-        if (multiplayerChoicePanel != null) multiplayerChoicePanel.SetActive(true);
+        ShowOnlyScreen(MenuScreen.MultiplayerChoice);
     }
 
     // Ini kode buat balik dari pilihan Online/Local ke menu utama
     public void BackFromMultiplayerChoicePanel()
     {
-        if (multiplayerChoicePanel != null) multiplayerChoicePanel.SetActive(false);
-        mainPanel.SetActive(true);
+        ShowOnlyScreen(MenuScreen.Main);
     }
 
     // Ini kode pas klik Online Mode: nyalain jalur kuota lalu buka ruang tunggu
@@ -700,8 +851,8 @@ public class MainMenuManager : MonoBehaviour
     {
         isOnlineMode = true;
         if (ipInputField != null) ipInputField.text = "";
-        if (multiplayerChoicePanel != null) multiplayerChoicePanel.SetActive(false);
-        multiplayerPanel.SetActive(true);
+        if (ipInputFieldPortrait != null) ipInputFieldPortrait.text = "";
+        ShowOnlyScreen(MenuScreen.Multiplayer);
         RefreshModeUI();
     }
 
@@ -710,8 +861,8 @@ public class MainMenuManager : MonoBehaviour
     {
         isOnlineMode = false;
         if (ipInputField != null) ipInputField.text = "";
-        if (multiplayerChoicePanel != null) multiplayerChoicePanel.SetActive(false);
-        multiplayerPanel.SetActive(true);
+        if (ipInputFieldPortrait != null) ipInputFieldPortrait.text = "";
+        ShowOnlyScreen(MenuScreen.Multiplayer);
         RefreshModeUI();
     }
 }
